@@ -1,10 +1,7 @@
 import type { ApiClient } from '../../tests/api/client.js';
+import { ADMIN_EMAIL, ADMIN_PASSWORD, DEFAULT_BALANCE } from '../config.js';
 import { buildUser, type User } from './buildUser.js';
 import { waitUntil } from './waitUntil.js';
-
-const ADMIN_EMAIL = 'admin@example.test';
-const ADMIN_PASSWORD = 'password';
-const DEFAULT_BALANCE = 1000;
 
 export type UserState = 'registered' | 'verified' | 'verifiedWithBalance';
 
