@@ -42,12 +42,14 @@ Test IDs use `data-testid` (Playwright default, no custom `testIdAttribute`).
 | Product Card Label paragraph | assert visible | no reliable option | `locator('.product-card .eyebrow')` | category label, differs per card; the DOM text is lowercase (home), CSS shows it uppercase |
 | Product link | click | `getByRole('link', { name: 'Comet Mug' })` | CSS `.product-card h2 a` | name is the product name; href is /products/<id>; scope to a card when product names can repeat |
 | Price strong | assert visible | `getByRole('listitem').filter({ hasText: '<product name>' }).getByText('US$12.99')` | `getByTestId('product-price')` (not in product yet) | price depends on the product; formatted, locale-dependent (US$12.99)|
-| Add to cart button | click | `getByRole('listitem').filter({ hasText: '<product name>' }).getByRole('button', { name: 'Add to cart' })` | `getByTestId` (not in product yet) | same name on every card; must be scoped to a card |
+| Add to cart button | click | `getByRole('listitem').filter({ hasText: '<product name>' }).getByRole('button', { name: 'Add to cart' })` | `getByTestId` (not in product yet) | same name on every card; must be scoped to a card; the button text becomes "Out of stock" when the product is unavailable|
 | Product Card listitem | assert visible | `getByRole('list', { name: 'Product results' }).getByRole('listitem').filter({ hasText: '<product name>' })` | `getByTestId('product-card-<id>')` (not in product yet); CSS `.product-card` | one item per product; no unique accessible name, scope by the product name; test ID with the product id would be stable |
 | Product Result list | assert visible | `getByRole('list', { name: 'Product results' })` | `getByTestId('product-list')` (not in product yet) | not rendered when the result is empty (the empty state is shown instead) |
 | Catalog pagination navigation | assert visible | `getByRole('navigation', { name: 'Catalog pagination' })` | `locator('nav.pagination')` | rendered whenever the results list is shown, also for a single page |
 | Next button | click | `getByRole('button', { name: 'Next' })` | `locator('nav.pagination button')` | disabled if only 1 page is displayed; matches both buttons, they differ only by position; need to use getByTestId |
 | Previous button | click | `getByRole('button', { name: 'Previous' })` | `locator('nav.pagination button')` | disabled if only 1 page is displayed; matches both buttons, they differ only by position; need to use getByTestId |
+| Added to cart message | assert visible | `<product card>.getByText('Added to cart', { exact: true })` | `locator('.action-confirmation')` | appears next to the button after the product is added; an aria-live="polite" span without a role, so it is found by its text; scope to the card |
+| Sign in to add items link | assert visible, click | `<product card>.getByRole('link', { name: 'Sign in to add items' })` | `locator('.action-error a')` | shown to a guest next to the button, inside a span with role="alert"; scope to the card |
 
 ### No reliable option
 
@@ -59,6 +61,23 @@ Test IDs use `data-testid` (Playwright default, no custom `testIdAttribute`).
 - repeatable cards and buttons Add to cart: same name, different by text, it is necessary to have test ID;
 - Category, Price: text without role;
 - Previous and Next buttons: it is necessary to have test ID.
+
+## CartPage (`/cart`)
+
+| Element | Action | Preferred locator | Fallback | Notes |
+|---|---|---|---|---|
+| Review your order heading | assert visible | `getByRole('heading', { name: 'Review your order' })` | `locator('#cart-title')` | text is static |
+| Cart items list | assert visible | `getByRole('list', { name: 'Cart items' })` | `locator('.cart-list')` | not rendered when the cart is empty (an empty state with the "Browse products" link is shown instead) |
+| Cart line listitem | assert visible | `getByRole('list', { name: 'Cart items' }).getByRole('listitem').filter({ hasText: '<product name>' })` | `locator('.cart-line')` | one item per product; no accessible name, scope by the product name |
+| Product name heading | assert visible | `<cart line>.getByRole('heading', { name: '<product name>' })` | `locator('.cart-line h2')` | level 2 heading inside the cart line |
+| Quantity field | assert value, type | `getByRole('spinbutton', { name: 'Quantity for <product name>' })` | `getByLabel('Quantity for <product name>')` | input type=number, min 1, max is the product stock; the name contains the product name, so it is unique per line |
+| Line total | assert visible | no reliable option | `locator('.cart-line strong')` | formatted price, locale-dependent (US$12.99); no role, no name |
+| Total amount | assert visible | no reliable option | `locator('.cart-summary strong')` | the label "Total" is a plain span next to the amount; formatted price |
+| Continue to checkout link | click | `getByRole('link', { name: 'Continue to checkout' })` | `locator('a.button[href="/checkout"]')` | a link that looks like a button |
+
+### No reliable option
+
+- Line total and Total amount: no role, no name; they can be found only by CSS.
 
 ## CheckoutPage (`/checkout`)
 
@@ -83,6 +102,17 @@ Test IDs use `data-testid` (Playwright default, no custom `testIdAttribute`).
 
 - Email and checkout alerts: `role="alert"` without an accessible name; when both are visible, role alone cannot tell them apart. Request test IDs for each.
 - Server message inside `.checkout-error` (`Authentication is required`): text comes from the API, so no reliable option.
+
+### State 3: order confirmed
+| Element | Action | Preferred locator | Fallback | Notes |
+|---|---|---|---|---|
+| Thanks for your order heading | assert visible | `getByRole('heading', { name: 'Thanks for your order' })` | `locator('#confirmation-title')` | shown after a successful checkout; text is static |
+| Order status text | assert visible | `getByText(/Order .+ is pending\./)` | `locator('.checkout-page p')` | the status word comes from the API; the order number is part of the same text |
+| Order number | read text | no reliable option | `locator('.checkout-page p strong')` | no role, no name; the number differs per order, so read it from the page, do not hard-code it |
+| View orders link | click | `getByRole('link', { name: 'View orders' })` | `locator('a.button[href="/orders"]')` | a link that looks like a button |
+
+### No reliable option: State 3
+- Order number: no role, no name; found only by CSS.
 
 ## Agreements
 
