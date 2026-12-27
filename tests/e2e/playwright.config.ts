@@ -1,42 +1,30 @@
+// Starting config for Blocks 1–4. Provided by the mentor; you rewrite it yourself in Block 5.
+// Every value matches the main storefront suite (astral-e2e-pw) unless a comment says otherwise.
 import { defineConfig, devices } from '@playwright/test';
 
-const apiBaseURL = process.env.E2E_API_BASE_URL ?? 'http://127.0.0.1:3412';
+// The app and its API run locally.
+// createUserInState must create users on the same API the app talks to.
 const baseURL = process.env.E2E_BASE_URL ?? 'http://127.0.0.1:4173';
+const apiBaseURL = process.env.E2E_API_BASE_URL ?? 'http://127.0.0.1:3412';
 const repoRoot = process.cwd();
+const CI = !!process.env.CI;
 
 export default defineConfig({
     testDir: './tests',
-    outputDir: './test-results',
-    fullyParallel: false,
-    forbidOnly: Boolean(process.env.CI),
-    retries: process.env.CI ? 2 : 0,
-    workers: 1,
-    timeout: 30_000,
-    expect: {
-        timeout: 5_000,
-    },
-    reporter: [
-        ...(process.env.CI ? [['github'] as const] : [['list'] as const]),
-        ['html', { outputFolder: './playwright-report', open: 'never' }],
-        ...(process.env.ALLURE_RESULTS_DIR
-            ? [
-                  [
-                      'allure-playwright',
-                      { resultsDir: process.env.ALLURE_RESULTS_DIR },
-                  ] as const,
-              ]
-            : []),
-    ],
-    use: {
-        baseURL,
-        headless: true,
-        locale: 'en-US',
-        screenshot: 'only-on-failure',
-        trace: 'on-first-retry',
-        video: 'retain-on-failure',
-        navigationTimeout: 15_000,
-        actionTimeout: 10_000,
-    },
+
+    fullyParallel: true,
+    // No retries: the Definition of Done is five consecutive green runs, and a retry would hide a flaky one.
+    retries: 0,
+    forbidOnly: CI,
+
+    // A test that is not done in a minute is stuck, not slow.
+    timeout: 60_000,
+    // The time a web-first assertion keeps retrying, e.g. expect(locator).toBeVisible().
+    expect: { timeout: 5_000 },
+
+    // The HTML report is our only report. Open it with: npx playwright show-report
+    reporter: [['list'], ['html', { open: 'never' }]],
+
     webServer: process.env.E2E_BASE_URL
         ? undefined
         : [
@@ -54,21 +42,37 @@ export default defineConfig({
                   timeout: 120_000,
               },
           ],
+
+    use: {
+        baseURL,
+
+        // The storefront marks its elements with data-testid, which is also Playwright's default.
+        // It is written out so that getByTestId(TEST_IDS.x) does not depend on a default.
+        testIdAttribute: 'data-testid',
+
+        // How long a single click or fill waits for the element to become actionable, and how long page.goto may take.
+        actionTimeout: 15_000,
+        navigationTimeout: 30_000,
+
+        // The storefront is a PWA. Its service worker sits between the page and the network,
+        // which hides requests from page.route and waitForResponse (Block 6).
+        serviceWorkers: 'block',
+
+        // Kept for failed tests only. The HTML report shows them under the failure.
+        screenshot: 'only-on-failure',
+        // Unlike the main suite, which records no video. Block 1 asks you to find the video in the report.
+        video: 'retain-on-failure',
+        // Traces are recorded now because Block 3 is built on the trace of a red run.
+        // You open them in Block 3, not before.
+        trace: 'retain-on-failure',
+    },
+
     projects: [
         {
-            name: 'chromium-desktop',
-            use: {
-                ...devices['Desktop Chrome'],
-                browserName: 'chromium',
-                viewport: { width: 1440, height: 900 },
-            },
-        },
-        {
-            name: 'chromium-mobile',
-            use: {
-                ...devices['Pixel 5'],
-                browserName: 'chromium',
-            },
+            // The main suite emulates Pixel 9, and the mobile and desktop layouts really differ:
+            // some elements in the locator inventory exist on only one of them.
+            name: 'mobile',
+            use: { ...devices['Pixel 9'] },
         },
     ],
 });
