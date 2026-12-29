@@ -252,3 +252,176 @@ test.describe('ProductsPage locators', () => {
         ).toHaveCount(1);
     });
 });
+
+test.describe('CartPage locators with a product in the cart', () => {
+    test.beforeEach(async ({ page }) => {
+        await page.goto('/login');
+        const api = new ApiClient(apiBaseURL);
+        const created = await createUserInState('registered', api);
+
+        await page
+            .getByRole('textbox', { name: 'Email' })
+            .fill(created.user.email);
+        await page
+            .getByRole('textbox', { name: 'Password' })
+            .fill(created.user.password);
+        await page.getByRole('button', { name: 'Sign in' }).click();
+
+        await expect(
+            page.getByRole('link', { name: 'Orders', exact: true }),
+            'After sign-in the Orders link should be visible',
+        ).toBeVisible();
+
+        await page
+            .getByRole('listitem')
+            .filter({ hasText: 'Comet Mug' })
+            .getByRole('button', { name: 'Add to cart' })
+            .click();
+        await expect(
+            page
+                .getByRole('listitem')
+                .filter({ hasText: 'Comet Mug' })
+                .getByText('Added to cart', { exact: true }),
+            'After clicking Add to cart the Comet Mug card should confirm the product was added',
+        ).toBeVisible();
+
+        await page.getByRole('link', { name: 'Cart' }).click();
+    });
+
+    test('There is only 1 Review your order Heading on the Cart page with a product', async ({
+        page,
+    }) => {
+        await expect(
+            page.getByRole('heading', { name: 'Review your order' }),
+            'There should be only 1 Review your order Heading on the Cart page with a product',
+        ).toHaveCount(1);
+    });
+
+    test('There is only 1 Cart items list on the Cart page with a product', async ({
+        page,
+    }) => {
+        await expect(
+            page.getByRole('list', { name: 'Cart items' }),
+            'There should be only 1 Cart items list on the Cart page with a product',
+        ).toHaveCount(1);
+    });
+
+    test('There is only 1 Comet Mug on the Cart page with a product', async ({
+        page,
+    }) => {
+        await expect(
+            page
+                .getByRole('list', { name: 'Cart items' })
+                .getByRole('listitem')
+                .filter({ hasText: 'Comet Mug' }),
+            'There should be only 1 Comet Mug on the Cart page with a product',
+        ).toHaveCount(1);
+    });
+
+    test('There is only 1 Comet Mug Heading on the Cart page with a product', async ({
+        page,
+    }) => {
+        await expect(
+            page
+                .getByRole('list', { name: 'Cart items' })
+                .getByRole('listitem')
+                .filter({ hasText: 'Comet Mug' })
+                .getByRole('heading', { name: 'Comet Mug' }),
+            'There should be only 1 Comet Mug Heading on the Cart page with a product',
+        ).toHaveCount(1);
+    });
+
+    test('There is only 1 Quantity field on the Cart page with a product', async ({
+        page,
+    }) => {
+        await expect(
+            page.getByRole('spinbutton', { name: 'Quantity for Comet Mug' }),
+            'There should be only 1 Quantity field on the Cart page with a product',
+        ).toHaveCount(1);
+    });
+
+    test('There is only 1 Sum on the Cart page with a product', async ({
+        page,
+    }) => {
+        await expect(
+            page
+                .getByRole('list', { name: 'Cart items' })
+                .getByRole('listitem')
+                .filter({ hasText: 'Comet Mug' })
+                .locator('strong'),
+            'There should be only 1 Sum on the Cart page with a product. he line total has no role or name, so it is found by CSS inside the Comet Mug line',
+        ).toHaveCount(1);
+    });
+
+    test('There is only 1 Total amount on the Cart page with a product', async ({
+        page,
+    }) => {
+        await expect(
+            page.locator('.cart-summary strong'),
+            'There should be only 1 Total amount on the Cart page with a product',
+        ).toHaveCount(1);
+    });
+
+    test('There is only 1 Continue to checkout link on the Cart page with a product', async ({
+        page,
+    }) => {
+        await expect(
+            page.getByRole('link', { name: 'Continue to checkout' }),
+            'There should be only 1 Continue to checkout link on the Cart page with a product',
+        ).toHaveCount(1);
+    });
+
+    test('There is only 1 Update button on the Cart page with a product', async ({
+        page,
+    }) => {
+        await expect(
+            page
+                .getByRole('list', { name: 'Cart items' })
+                .getByRole('listitem')
+                .filter({ hasText: 'Comet Mug' })
+                .getByRole('button', { name: 'Update' }),
+            'There should be only 1 Update button on the Cart page with a product',
+        ).toHaveCount(1);
+    });
+});
+
+test.describe('CartPage locators with an empty cart', () => {
+    test.beforeEach(async ({ page }) => {
+        await page.goto('/login');
+        const api = new ApiClient(apiBaseURL);
+        const created = await createUserInState('registered', api);
+
+        await page
+            .getByRole('textbox', { name: 'Email' })
+            .fill(created.user.email);
+        await page
+            .getByRole('textbox', { name: 'Password' })
+            .fill(created.user.password);
+        await page.getByRole('button', { name: 'Sign in' }).click();
+
+        await expect(
+            page.getByRole('link', { name: 'Orders', exact: true }),
+            'After sign-in the Orders link should be visible',
+        ).toBeVisible();
+
+        await page.getByRole('link', { name: 'Cart' }).click();
+    });
+
+    test('There is only 1 Your cart is empty on the Cart page with an empty cart', async ({
+        page,
+    }) => {
+        await expect(
+            page.getByRole('heading', { name: 'Your cart is empty' }),
+            'There should be only 1 Your cart is empty on the Cart page with an empty cart',
+        ).toHaveCount(1);
+    });
+
+    test('There is only 1 Browse products link on the Cart page with an empty cart', async ({
+        page,
+    }) => {
+        await expect(
+            page.getByRole('link', { name: 'Browse products' }),
+            'There should be only 1 Browse products link is on the Cart page with an empty cart',
+        ).toHaveCount(1);
+    });
+});
