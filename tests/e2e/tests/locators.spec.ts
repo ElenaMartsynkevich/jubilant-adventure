@@ -425,3 +425,179 @@ test.describe('CartPage locators with an empty cart', () => {
         ).toHaveCount(1);
     });
 });
+
+test.describe('CheckoutPage locators for a guest', () => {
+    test.beforeEach(async ({ page }) => {
+        await page.goto('/checkout');
+    });
+
+    test('There is only 1 Sign in Heading before checkout for a guest', async ({
+        page,
+    }) => {
+        await expect(
+            page.getByRole('heading', { name: 'Sign in before checkout' }),
+            'There should be only 1 Sign in Heading before checkout for a guest',
+        ).toHaveCount(1);
+    });
+
+    test('There is only 1 Sign in link before checkout for a guest', async ({
+        page,
+    }) => {
+        await expect(
+            page.getByRole('link', { name: 'Sign in' }),
+            'There should be only 1 Sign in link before checkout for a guest',
+        ).toHaveCount(1);
+    });
+});
+
+test.describe('CheckoutPage locators for a signed-in user', () => {
+    test.beforeEach(async ({ page }) => {
+        await page.goto('/login');
+        const api = new ApiClient(apiBaseURL);
+        const created = await createUserInState('registered', api);
+
+        await page
+            .getByRole('textbox', { name: 'Email' })
+            .fill(created.user.email);
+        await page
+            .getByRole('textbox', { name: 'Password' })
+            .fill(created.user.password);
+        await page.getByRole('button', { name: 'Sign in' }).click();
+
+        await expect(
+            page.getByRole('link', { name: 'Orders', exact: true }),
+            'After sign-in the Orders link should be visible',
+        ).toBeVisible();
+
+        await page.getByRole('link', { name: 'Checkout', exact: true }).click();
+    });
+
+    test('There is only 1 Complete your order heading on Checkout page', async ({
+        page,
+    }) => {
+        await expect(
+            page.getByRole('heading', { name: 'Complete your order' }),
+            'There should be only 1 Complete your order heading on Checkout page',
+        ).toHaveCount(1);
+    });
+
+    test('There is only 1 Email for order updates textbox on Checkout page', async ({
+        page,
+    }) => {
+        await expect(
+            page.getByRole('textbox', { name: 'Email for order updates' }),
+            'There should be only 1 Email for order updates textbox on Checkout page',
+        ).toHaveCount(1);
+    });
+
+    test('There is only 1 Place order button on Checkout page', async ({
+        page,
+    }) => {
+        await expect(
+            page.getByRole('button', { name: 'Place order' }),
+            'There should be only 1 Place order button on Checkout page',
+        ).toHaveCount(1);
+    });
+
+    test('There is only 1 Email required alert on Checkout page', async ({
+        page,
+    }) => {
+        await page
+            .getByRole('textbox', { name: 'Email for order updates' })
+            .fill('');
+        await page.getByRole('button', { name: 'Place order' }).click();
+        await expect(
+            page.getByRole('alert').filter({ hasText: 'Email is required.' }),
+            'There should be only 1 Email required alert on Checkout page',
+        ).toHaveCount(1);
+    });
+
+    test('There is only 1 Checkout error block alert on Checkout page', async ({
+        page,
+    }) => {
+        await page.getByRole('button', { name: 'Place order' }).click();
+        await expect(
+            page
+                .getByRole('alert')
+                .filter({ hasText: 'Checkout was not completed.' }),
+            'There should be only 1 Checkout error block alert on Checkout page',
+        ).toHaveCount(1);
+    });
+});
+
+test.describe('CheckoutPage locators after an order is placed', () => {
+    test.beforeEach(async ({ page }) => {
+        await page.goto('/login');
+        const api = new ApiClient(apiBaseURL);
+        const created = await createUserInState('registered', api);
+
+        await page
+            .getByRole('textbox', { name: 'Email' })
+            .fill(created.user.email);
+        await page
+            .getByRole('textbox', { name: 'Password' })
+            .fill(created.user.password);
+        await page.getByRole('button', { name: 'Sign in' }).click();
+
+        await expect(
+            page.getByRole('link', { name: 'Orders', exact: true }),
+            'After sign-in the Orders link should be visible',
+        ).toBeVisible();
+
+        await page
+            .getByRole('listitem')
+            .filter({ hasText: 'Comet Mug' })
+            .getByRole('button', { name: 'Add to cart' })
+            .click();
+        await expect(
+            page
+                .getByRole('listitem')
+                .filter({ hasText: 'Comet Mug' })
+                .getByText('Added to cart', { exact: true }),
+            'After clicking Add to cart the Comet Mug card should confirm the product was added',
+        ).toBeVisible();
+
+        await page.getByRole('link', { name: 'Checkout', exact: true }).click();
+        await page.getByRole('button', { name: 'Place order' }).click();
+        await expect(
+            page.getByRole('heading', { name: 'Thanks for your order' }),
+            'After clicking Place order the Thanks for your order heading should be visible',
+        ).toBeVisible();
+    });
+
+    test('There is only 1 Thanks for your order heading after completing order', async ({
+        page,
+    }) => {
+        await expect(
+            page.getByRole('heading', { name: 'Thanks for your order' }),
+            'There should be only 1 Thanks for your order heading after completing order',
+        ).toHaveCount(1);
+    });
+
+    test('There is only 1 Order status text after completing order', async ({
+        page,
+    }) => {
+        await expect(
+            page.getByText(/Order .+ is pending\./),
+            'There should be only 1 Order status text after completing order',
+        ).toHaveCount(1);
+    });
+
+    test('There is only 1 Order number after completing order', async ({
+        page,
+    }) => {
+        await expect(
+            page.locator('.checkout-page p strong'),
+            'There should be only 1 Order number after completing order',
+        ).toHaveCount(1);
+    });
+
+    test('There is only 1 View orders link after completing order', async ({
+        page,
+    }) => {
+        await expect(
+            page.getByRole('link', { name: 'View orders' }),
+            'There should be only 1 View orders link after completing order',
+        ).toHaveCount(1);
+    });
+});
