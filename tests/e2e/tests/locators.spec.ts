@@ -601,3 +601,80 @@ test.describe('CheckoutPage locators after an order is placed', () => {
         ).toHaveCount(1);
     });
 });
+
+test.describe('ProductsPage locators after user actions', () => {
+    test.beforeEach(async ({ page }) => {
+        await page.goto('/');
+    });
+
+    test('There is only 1 No products found heading', async ({ page }) => {
+        await page
+            .getByRole('searchbox', { name: 'Search products' })
+            .fill('any item');
+        await page.getByRole('button', { name: 'Search' }).click();
+
+        await expect(
+            page.getByRole('heading', { name: 'No products found' }),
+            'There should be only 1 No products found heading',
+        ).toHaveCount(1);
+    });
+
+    test('There is only 1 Clear filters button', async ({ page }) => {
+        await page
+            .getByRole('searchbox', { name: 'Search products' })
+            .fill('any item');
+        await page.getByRole('button', { name: 'Search' }).click();
+
+        await expect(
+            page.getByRole('button', { name: 'Clear filters' }),
+            'There should be only 1 Clear filters button',
+        ).toHaveCount(1);
+    });
+
+    test('There is only 1 Sign in to add items link in Card', async ({
+        page,
+    }) => {
+        const card = page
+            .getByRole('listitem')
+            .filter({ hasText: 'Comet Mug' });
+        await card.getByRole('button', { name: 'Add to cart' }).click();
+
+        await expect(
+            card.getByRole('link', { name: 'Sign in to add items' }),
+            'There should be only 1 Sign in to add items link in Card',
+        ).toHaveCount(1);
+    });
+});
+
+test.describe('ProductsPage locators for a signed-in user', () => {
+    test.beforeEach(async ({ page }) => {
+        await page.goto('/login');
+        const api = new ApiClient(apiBaseURL);
+        const created = await createUserInState('registered', api);
+
+        await page
+            .getByRole('textbox', { name: 'Email' })
+            .fill(created.user.email);
+        await page
+            .getByRole('textbox', { name: 'Password' })
+            .fill(created.user.password);
+        await page.getByRole('button', { name: 'Sign in' }).click();
+
+        await expect(
+            page.getByRole('link', { name: 'Orders', exact: true }),
+            'After sign-in the Orders link should be visible',
+        ).toBeVisible();
+    });
+
+    test('There is only 1 Added to cart message in Card', async ({ page }) => {
+        const card = page
+            .getByRole('listitem')
+            .filter({ hasText: 'Comet Mug' });
+        await card.getByRole('button', { name: 'Add to cart' }).click();
+
+        await expect(
+            card.getByText('Added to cart', { exact: true }),
+            'There should be only 1 Added to cart message in Card',
+        ).toHaveCount(1);
+    });
+});
