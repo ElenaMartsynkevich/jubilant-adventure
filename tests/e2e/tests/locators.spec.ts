@@ -644,6 +644,18 @@ test.describe('ProductsPage locators after user actions', () => {
             'There should be only 1 Sign in to add items link in Card',
         ).toHaveCount(1);
     });
+
+    test('There is only 1 Empty state block', async ({ page }) => {
+        await page
+            .getByRole('searchbox', { name: 'Search products' })
+            .fill('any item');
+        await page.getByRole('button', { name: 'Search' }).click();
+
+        await expect(
+            page.locator('.catalog-state'),
+            'There should be only 1 Empty state block',
+        ).toHaveCount(1);
+    });
 });
 
 test.describe('ProductsPage locators for a signed-in user', () => {
