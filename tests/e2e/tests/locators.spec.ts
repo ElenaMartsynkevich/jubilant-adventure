@@ -543,7 +543,11 @@ test.describe('CheckoutPage locators after an order is placed', () => {
             page.getByRole('link', { name: 'Orders', exact: true }),
             'After sign-in the Orders link should be visible',
         ).toBeVisible();
+    });
 
+    test('Order confirmation locators each resolve to exactly one element', async ({
+        page,
+    }) => {
         await page
             .getByRole('listitem')
             .filter({ hasText: 'Comet Mug' })
@@ -563,38 +567,19 @@ test.describe('CheckoutPage locators after an order is placed', () => {
             page.getByRole('heading', { name: 'Thanks for your order' }),
             'After clicking Place order the Thanks for your order heading should be visible',
         ).toBeVisible();
-    });
 
-    test('There is only 1 Thanks for your order heading after completing order', async ({
-        page,
-    }) => {
         await expect(
             page.getByRole('heading', { name: 'Thanks for your order' }),
             'There should be only 1 Thanks for your order heading after completing order',
         ).toHaveCount(1);
-    });
-
-    test('There is only 1 Order status text after completing order', async ({
-        page,
-    }) => {
         await expect(
             page.getByText(/Order .+ is pending\./),
             'There should be only 1 Order status text after completing order',
         ).toHaveCount(1);
-    });
-
-    test('There is only 1 Order number after completing order', async ({
-        page,
-    }) => {
         await expect(
             page.locator('.checkout-page p strong'),
             'There should be only 1 Order number after completing order',
         ).toHaveCount(1);
-    });
-
-    test('There is only 1 View orders link after completing order', async ({
-        page,
-    }) => {
         await expect(
             page.getByRole('link', { name: 'View orders' }),
             'There should be only 1 View orders link after completing order',
